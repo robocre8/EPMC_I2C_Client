@@ -1,6 +1,6 @@
 {
   "name": "EPMC_I2C_Client",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Arduino I2C client library for the Easy PID Motor Controller (EPMC).",
   "keywords": [
     "i2c",

@@ -8,20 +8,9 @@ inline void delayMs(int ms)
   }
 }
 
-EPMC_I2C_Client::EPMC_I2C_Client(uint8_t slave_addr, SupportedNumOfMotors supported_num_of_motors)
+EPMC_I2C_Client::EPMC_I2C_Client(uint8_t slave_addr)
 {
   slaveAddr = slave_addr;
-
-  switch (supported_num_of_motors)
-  {
-  case SupportedNumOfMotors::TWO :
-    num_of_motors = 2;
-    break;
-  
-  case SupportedNumOfMotors::FOUR :
-    num_of_motors = 4;
-    break;
-  }
 }
 
 bool EPMC_I2C_Client::begin(TwoWire &wire)
@@ -34,7 +23,7 @@ bool EPMC_I2C_Client::begin(TwoWire &wire)
 
   for (int i = 0; i < max_attempts; ++i)
   {
-      if (confirmNumOfMotors()){
+      if (clearDataBuffer()){
         return true;
       }
       delayMs(100);
@@ -186,61 +175,22 @@ void EPMC_I2C_Client::read_data4(float &val0, float &val1, float &val2, float &v
 }
 
 void EPMC_I2C_Client::writeSpeed(float v0, float v1){
-  if (num_of_motors != 2) return; 
   write_data2(WRITE_VEL, v0, v1);
 }
 
-void EPMC_I2C_Client::writeSpeed(float v0, float v1, float v2, float v3){
-  if (num_of_motors != 4) return;
-  write_data4(WRITE_VEL, v0, v1, v2, v3);
-}
-
 void EPMC_I2C_Client::writePWM(int pwm0, int pwm1){
-  if (num_of_motors != 2) return;
   write_data2(WRITE_PWM, (float)pwm0, (float)pwm1);
 }
 
-void EPMC_I2C_Client::writePWM(int pwm0, int pwm1, int pwm2, int pwm3){
-  if (num_of_motors != 4) return;
-  write_data4(WRITE_PWM, (float)pwm0, (float)pwm1, (float)pwm2, (float)pwm3);
-}
-
-void EPMC_I2C_Client::readPos(float &pos0, float &pos1){
-  if (num_of_motors != 2) return;
-  send_packet_without_payload(READ_POS);
-  read_data2(pos0, pos1);
-}
-
-void EPMC_I2C_Client::readPos(float &pos0, float &pos1, float &pos2, float &pos3){
-  if (num_of_motors != 4) return;
-  send_packet_without_payload(READ_POS);
-  read_data4(pos0, pos1, pos2, pos3);
-  read_data4(pos0, pos1, pos2, pos3);
-}
-
-void EPMC_I2C_Client::readVel(float &v0, float &v1){
-  if (num_of_motors != 2) return;
-  send_packet_without_payload(READ_VEL);
-  read_data2(v0, v1);
-}
-
-void EPMC_I2C_Client::readVel(float &v0, float &v1, float &v2, float &v3){
-  if (num_of_motors != 4) return;
-  send_packet_without_payload(READ_VEL);
-  read_data4(v0, v1, v2, v3);
-  read_data4(v0, v1, v2, v3);
+void EPMC_I2C_Client::readData(float &pos0, float &pos1, float &v0, float &v1){
+  send_packet_without_payload(READ_MOTOR_DATA);
+  read_data4(pos0, pos1, v0, v1);
 }
 
 float EPMC_I2C_Client::getMaxVel(int motor_no){
   float max_vel=0.0;
   write_data1(GET_MAX_VEL, 0.0, motor_no);
-  if (num_of_motors == 2) {
-    read_data1(max_vel);
-  }
-  else if (num_of_motors == 4) {
-    read_data1(max_vel);
-    read_data1(max_vel);
-  }
+  read_data1(max_vel);
   return max_vel;
 }
 
@@ -251,13 +201,7 @@ void EPMC_I2C_Client::setCmdTimeout(int timeout_ms){
 int EPMC_I2C_Client::getCmdTimeout(){
   float timeout_ms=0.0;
   write_data1(GET_CMD_TIMEOUT);
-  if (num_of_motors == 2) {
-    read_data1(timeout_ms);
-  }
-  else if (num_of_motors == 4) {
-    read_data1(timeout_ms);
-    read_data1(timeout_ms);
-  }
+  read_data1(timeout_ms);
   return (int)timeout_ms;
 }
 
@@ -268,45 +212,13 @@ void EPMC_I2C_Client::setPidMode(int mode){
 int EPMC_I2C_Client::getPidMode(){
   float mode=0.0;
   write_data1(GET_PID_MODE);
-  if (num_of_motors == 2) {
-    read_data1(mode);
-  }
-  else if (num_of_motors == 4) {
-    read_data1(mode);
-    read_data1(mode);
-  }
+  read_data1(mode);
   return (int)mode;
 }
 
 bool EPMC_I2C_Client::clearDataBuffer(){
   float res=0.0;
   write_data1(CLEAR_DATA_BUFFER);
-  if (num_of_motors == 2) {
-    read_data1(res);
-  }
-  else if (num_of_motors == 4) {
-    read_data1(res);
-    read_data1(res);
-  }
+  read_data1(res);
   return ((int)res == 1);
-}
-
-int EPMC_I2C_Client::getNumOfMotors(){
-  float num_of_mtr=0.0;
-  write_data1(GET_NUM_OF_MOTORS);
-  if (num_of_motors == 2) {
-    read_data1(num_of_mtr);
-  }
-  else if (num_of_motors == 4) {
-    read_data1(num_of_mtr);
-    read_data1(num_of_mtr);
-  }
-  return (int)num_of_mtr;
-}
-
-bool EPMC_I2C_Client::confirmNumOfMotors()
-{
-  int motor_num = getNumOfMotors();
-  Serial.println(motor_num);
-  return (motor_num == num_of_motors);
 }
