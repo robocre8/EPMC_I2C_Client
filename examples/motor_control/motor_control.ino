@@ -14,9 +14,7 @@
 #include <EPMC_I2C_Client.h>
 
 uint8_t i2c_address = 0x55; // set this address to the same address you have during setup via the GUI app
-EPMC_I2C_Client controller(i2c_address);
-// OR
-// EPMC_I2C_Client controller(i2c_address, SupportedNumOfMotors::TWO);
+EPMC_I2C_Client epmc(i2c_address);
 
 float targetVel[] = {1.571, 3.142, 6.284}; // [4 rev/sec, 2 rev/sec, 1 rev/sec]
 float vel = targetVel[1]; // in rad/sec
@@ -28,10 +26,10 @@ float vel0, vel1;
 bool sendHigh = true;
 
 long readTime;
-long readTimeInterval = 20; // millisec (50Hz)
+long readTimeInterval = 50; // millisec (20Hz)
 
 long cmdTime;
-long cmdTimeInterval = 5000; // millisec
+long cmdTimeInterval = 4000; // millisec
 
 void setup()
 {
@@ -40,18 +38,17 @@ void setup()
 
   // start i2c communication
   Wire.begin();
-  bool connect_success = controller.begin(); // takes about 3 to 4 secs to connect
+  bool connect_success = epmc.begin(); // takes about 3 to 4 secs to connect
   if (!connect_success) {
-    Serial.println("Error Connecting to EPMC. Probably due to Supported NumOfMotor Mismatch");
+    Serial.println("could not connect to EPMC. maybe check the i2c address");
     while(true);
   }
+  delay(100);
+  epmc.writeSpeed(v, v);
 
-  controller.clearDataBuffer();
-  controller.writeSpeed(v, v);
-
-  int cmd_vel_timeout = 10000; // 0 to deactivate.
-  controller.setCmdTimeout(cmd_vel_timeout); // set motor command velocity timeout
-  cmd_vel_timeout = controller.getCmdTimeout(); // get the stored command velocity timeout
+  int cmd_vel_timeout = 5000; // 0 to deactivate.
+  epmc.setCmdTimeout(cmd_vel_timeout); // set motor command velocity timeout
+  cmd_vel_timeout = epmc.getCmdTimeout(); // get the stored command velocity timeout
   Serial.print("motor command vel timeout in ms: ");
   Serial.println(cmd_vel_timeout);
 
@@ -68,14 +65,14 @@ void loop()
     if (sendHigh)
     {
       v = vel;
-      controller.writeSpeed(v, v);
+      epmc.writeSpeed(v, v);
       vel *= -1;
       sendHigh = false;
     }
     else
     {
       v = 0.0;
-      controller.writeSpeed(v, v);
+      epmc.writeSpeed(v, v);
       sendHigh = true;
     }
     cmdTime = millis();
@@ -83,9 +80,8 @@ void loop()
 
   if ((millis() - readTime) >= readTimeInterval)
   {
-    // controller.writeSpeed(v, v);
-    controller.readPos(pos0, pos1);
-    controller.readVel(vel0, vel1);
+    // epmc.writeSpeed(v, v);
+    epmc.readData(pos0, pos1, vel0, vel1);
 
     // Print results
     Serial.println("-----------------------------------");
@@ -94,8 +90,6 @@ void loop()
     Serial.print("Motor 1: ");
     Serial.print(pos1, 2); Serial.print("\t"); Serial.println(vel1, 2);
     Serial.println("------------------------------------");
-    
-    // Serial.println();
 
     readTime = millis();
   }

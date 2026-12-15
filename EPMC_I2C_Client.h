@@ -1,32 +1,18 @@
-// #ifndef EPMC_I2C_H
-// #define EPMC_I2C_H
-
-#pragma once
+#ifndef EPMC_I2C_CLIENT_H
+#define EPMC_I2C_CLIENT_H
 
 #include <Arduino.h>
 #include <Wire.h>
 
-enum class SupportedNumOfMotors: int {
-  TWO = 2,
-  FOUR = 4
-};
-
 class EPMC_I2C_Client
 {
 public:
-  explicit EPMC_I2C_Client(uint8_t address, SupportedNumOfMotors supported_num_of_motors = SupportedNumOfMotors::TWO);
+  explicit EPMC_I2C_Client(uint8_t address);
   bool begin(TwoWire &wire=Wire);
-  bool confirmNumOfMotors();
-  int getNumOfMotors();
 
   void writeSpeed(float v0, float v1);
-  void writeSpeed(float v0, float v1, float v2, float v3);
   void writePWM(int pwm0, int pwm1);
-  void writePWM(int pwm0, int pwm1, int pwm2, int pwm3);
-  void readPos(float &pos0, float &pos1);
-  void readPos(float &pos0, float &pos1, float &pos2, float &pos3);
-  void readVel(float &v0, float &v1);
-  void readVel(float &v0, float &v1, float &v2, float &v3);
+  void readData(float &pos0, float &pos1, float &v0, float &v1);
   void setCmdTimeout(int timeout_ms);
   float getMaxVel(int motor_no);
   int getCmdTimeout();
@@ -38,7 +24,6 @@ public:
 private:
   TwoWire *_wire = nullptr;
   uint8_t slaveAddr;
-  int num_of_motors;
   bool wireReady() const;
   uint8_t computeChecksum(const uint8_t *packet, uint8_t length);
   void send_packet_without_payload(uint8_t cmd);
@@ -66,4 +51,4 @@ private:
   //---------------------------------------------
 };
 
-// #endif
+#endif
